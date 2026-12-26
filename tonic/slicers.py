@@ -68,7 +68,7 @@ class SliceByTime:
         include_incomplete (bool): include the last incomplete slice that has shorter time
         start_time (int): optional start time that is used for slicing, otherwise the first event time is used
         end_time (int): optional end time that is used for slicing, otherwise the last event time is used
-        reset_time (bool): subtract the time_window from each slice. For example, if you have 4 events with
+        reset_time (bool): subtract i * (time_window - overlap) from slice i. For example, if you have 4 events with
                            timestamps [0, 150, 299, 300], a time_window of 100, and reset_time as True, you will
                            get back 4 slices with timestamps [0], [50], [99], [0]. This is useful when you use
                            start_time / end_time arguments for the ToFrame transform.
@@ -85,8 +85,11 @@ class SliceByTime:
         metadata = self.get_slice_metadata(data, targets)
         slices, targets = self.slice_with_metadata(data, targets, metadata)
         if self.reset_time:
+            stride = self.time_window - self.overlap
             for i, slice in enumerate(slices):
-                slice["t"] = slice["t"] - i * self.time_window
+                slice = slice.copy()
+                slice["t"] = slice["t"] - i * stride
+                slices[i] = slice
         return slices, targets
 
     def get_slice_metadata(

@@ -51,3 +51,22 @@ def test_slice_by_time():
     slices, _ = slicer.slice(data, None)
 
     assert len(slices) == 20
+
+
+def test_slice_by_time_reset_time_leaves_input_unchanged():
+    data = np.arange(10).astype(dtype=[("t", float)])
+    slicer = SliceByTime(time_window=4, reset_time=True)
+
+    slices, _ = slicer.slice(data, None)
+
+    assert np.array_equal(data["t"], np.arange(10))
+    assert np.array_equal(slices[1]["t"], [0, 1, 2, 3])
+
+
+def test_slice_by_time_reset_time_with_overlap():
+    data = np.arange(10).astype(dtype=[("t", float)])
+    slicer = SliceByTime(time_window=4, overlap=2, reset_time=True)
+
+    slices, _ = slicer.slice(data, None)
+
+    assert np.array_equal(slices[1]["t"], [0, 1, 2, 3])
