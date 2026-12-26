@@ -92,9 +92,10 @@ class CropTime:
 
     def __call__(self, events):
         assert "t" in events.dtype.names
-        if self.max is None:
-            self.max = np.max(events["t"])
-        return events[(events["t"] >= self.min) & (events["t"] <= self.max)]
+        max_t = self.max
+        if max_t is None:
+            max_t = np.max(events["t"])
+        return events[(events["t"] >= self.min) & (events["t"] <= max_t)]
 
 
 @dataclass(frozen=True)

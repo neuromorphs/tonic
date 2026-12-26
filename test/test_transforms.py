@@ -39,6 +39,19 @@ def test_crop_time(min, max):
         assert not events["t"][-1] > max
 
 
+def test_crop_time_does_not_reuse_max_across_samples():
+    orig_events, sensor_size = create_random_input()
+    orig_events["t"] = np.arange(len(orig_events))
+    short_events = orig_events[: len(orig_events) // 2]
+
+    transform = transforms.CropTime()
+
+    transform(short_events)
+    events = transform(orig_events)
+
+    assert np.array_equal(events, orig_events)
+
+
 @pytest.mark.parametrize("filter_time", [10000, 5000])
 def test_transform_denoise(filter_time):
     orig_events, sensor_size = create_random_input()
