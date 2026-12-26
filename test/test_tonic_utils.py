@@ -1,3 +1,4 @@
+import pytest
 from utils import create_random_input
 
 import tonic
@@ -42,6 +43,17 @@ def test_pytorch_batch_collation_dense_tensor():
     assert batch.shape[0] == max_time // time_window
     assert batch.shape[1] == batch_size
     assert batch.shape[2] == sensor_size[2]
+
+
+@pytest.mark.parametrize("batch_first", [True, False])
+def test_pad_tensors_stacks_1d_targets(batch_first):
+    import torch
+
+    labels = torch.tensor([[1, 0, 0], [0, 0, 1]])
+    batch = [(torch.randn(2, 3), label) for label in labels]
+    _, targets = tonic.collation.PadTensors(batch_first=batch_first)(batch)
+
+    assert torch.equal(targets, labels if batch_first else labels.T)
 
 
 def test_plotting():
