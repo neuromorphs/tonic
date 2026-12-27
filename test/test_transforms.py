@@ -58,6 +58,43 @@ def test_transform_denoise(filter_time):
     assert events is not orig_events
 
 
+def test_transform_denoise_isolated_events_dropped():
+    events = np.zeros(
+        2,
+        dtype=[("x", int), ("y", int), ("t", int), ("p", int)],
+    )
+    events["x"] = [0, 5]
+    events["y"] = [0, 5]
+    events["t"] = [100, 200]
+
+    transform = transforms.Denoise(filter_time=10000)
+
+    filtered = transform(events)
+
+    assert len(filtered) == 0, (
+        "Isolated events with t < filter_time should be dropped."
+    )
+
+
+def test_transform_denoise_keeps_real_neighbour():
+    events = np.zeros(
+        2,
+        dtype=[("x", int), ("y", int), ("t", int), ("p", int)],
+    )
+    events["x"] = [0, 1]
+    events["y"] = [0, 0]
+    events["t"] = [100, 200]
+
+    transform = transforms.Denoise(filter_time=10000)
+
+    filtered = transform(events)
+
+    assert len(filtered) == 1, (
+        "The second event should be kept since a real neighbour fired shortly before."
+    )
+    assert filtered["t"][0] == 200
+
+
 @pytest.mark.parametrize(
     "p",
     [

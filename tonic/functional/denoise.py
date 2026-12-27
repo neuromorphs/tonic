@@ -22,7 +22,8 @@ def denoise_numpy(events, filter_time=10000):
     copy_index = 0
     width = int(events["x"].max()) + 1
     height = int(events["y"].max()) + 1
-    timestamp_memory = np.zeros((width, height)) + filter_time
+    # start with -inf so that only real neighbour events count, not the initial fill
+    timestamp_memory = np.full((width, height), -np.inf)
 
     for event in events:
         x = int(event["x"])
