@@ -50,7 +50,7 @@ class PadTensors:
             targets_output.append(target)
 
         samples_output = torch.stack(samples_output, 0 if self.batch_first else 1)
-        if len(targets_output[0].shape) > 1:
+        if len(targets_output[0].shape) >= 1:
             targets_output = torch.stack(targets_output, 0 if self.batch_first else -1)
         else:
             targets_output = torch.tensor(targets_output, device=target.device)
