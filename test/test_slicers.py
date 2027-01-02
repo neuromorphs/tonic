@@ -5,6 +5,7 @@ from tonic.slicers import (
     SliceAtTimePoints,
     SliceByEventCount,
     SliceByTime,
+    SliceByTimeBins,
     slice_events_at_indices,
 )
 
@@ -51,3 +52,29 @@ def test_slice_by_time():
     slices, _ = slicer.slice(data, None)
 
     assert len(slices) == 20
+
+
+def test_slice_by_time_bins_small_and_boundary_inputs():
+    # Single event
+    single = np.array([(100,)], dtype=[("t", int)])
+    slices, _ = SliceByTimeBins(bin_count=1).slice(single, None)
+    assert len(slices) == 1
+    assert len(slices[0]) == 1
+
+    # Identical timestamps across multiple bins
+    same_ts = np.array([(100,), (100,)], dtype=[("t", int)])
+    slices, _ = SliceByTimeBins(bin_count=3).slice(same_ts, None)
+    assert [len(s) for s in slices] == [2, 0, 0]
+
+    # Small duration (< bin_count) and exact right endpoint inclusion
+    short = np.array([(0,), (1,), (2,)], dtype=[("t", int)])
+    slices, _ = SliceByTimeBins(bin_count=5).slice(short, None)
+    assert len(slices) == 5
+    assert sum(len(s) for s in slices) == 3
+    assert slices[0]["t"].tolist() == [0]
+    assert slices[-1]["t"].tolist() == [2]
+
+    # Empty input
+    empty = np.array([], dtype=[("t", int)])
+    slices, _ = SliceByTimeBins(bin_count=2).slice(empty, None)
+    assert [len(s) for s in slices] == [0, 0]

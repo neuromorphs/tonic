@@ -192,6 +192,35 @@ def test_representation_audio_frame():
     assert frames.shape[1:] == (sensor_size[2], sensor_size[0])
 
 
+@pytest.mark.parametrize(
+    ("timestamps", "n_time_bins", "overlap"),
+    [
+        ([100], 1, 0),
+        ([100], 3, 0),
+        ([100, 100], 2, 0),
+        ([0, 1, 2], 5, 0),
+        ([0, 10, 20], 2, 0),
+        ([0, 1], 5, 0.2),
+    ],
+)
+def test_representation_frame_small_input(timestamps, n_time_bins, overlap):
+    sensor_size = (10, 10, 2)
+    dtype = np.dtype([("x", int), ("y", int), ("t", int), ("p", int)])
+    events = np.array(
+        [(i % 10, i % 10, t, i % 2) for i, t in enumerate(timestamps)],
+        dtype=dtype,
+    )
+    transform = transforms.ToFrame(
+        sensor_size=sensor_size, n_time_bins=n_time_bins, overlap=overlap
+    )
+    frames = transform(events)
+    assert frames.shape == (n_time_bins, *sensor_size[::-1])
+    if overlap == 0:
+        assert frames.sum() == len(events)
+    else:
+        assert frames.sum() >= len(events)
+
+
 def test_representation_image():
     sensor_size = (100, 100, 2)
     orig_events, _ = create_random_input(n_events=10000, sensor_size=sensor_size)
