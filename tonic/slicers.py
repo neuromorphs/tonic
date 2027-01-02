@@ -147,13 +147,30 @@ class SliceByTimeBins:
         assert self.overlap < 1
 
         times = events["t"]
-        time_window = (times[-1] - times[0]) // self.bin_count * (1 + self.overlap)
+        if len(times) == 0:
+            return [(0, 0)] * self.bin_count
+
+        duration = times[-1] - times[0]
+        if duration == 0:
+            return [(0, len(times))] + [(len(times), len(times))] * (self.bin_count - 1)
+
+        if self.overlap == 0:
+            bin_edges = np.linspace(times[0], times[-1], self.bin_count + 1)
+            indices = np.searchsorted(times, bin_edges)
+            indices[0] = 0
+            indices[-1] = len(times)
+            return list(zip(indices[:-1], indices[1:], strict=False))
+
+        time_window = (float(duration) / self.bin_count) * (1 + self.overlap)
         stride = time_window * (1 - self.overlap)
 
         window_start_times = np.arange(self.bin_count) * stride + times[0]
         window_end_times = window_start_times + time_window
         indices_start = np.searchsorted(times, window_start_times)
         indices_end = np.searchsorted(times, window_end_times)
+        indices_start[0] = 0
+        if window_end_times[-1] >= times[-1]:
+            indices_end[-1] = len(times)
         return list(zip(indices_start, indices_end, strict=False))
 
     @staticmethod
